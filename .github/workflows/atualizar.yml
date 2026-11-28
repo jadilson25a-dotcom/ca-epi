@@ -1,0 +1,36 @@
+name: Atualizar base de CAs
+
+on:
+  schedule:
+    - cron: "37 0 * * *"   # 21:37 em Brasília, depois que o Ministério atualiza (20h)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: atualizar-ca
+  cancel-in-progress: false
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Baixar e montar a base
+        run: python atualizar.py
+      - name: Salvar se mudou
+        run: |
+          git config user.name "robo-ca-epi"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ca meta.json
+          if git diff --cached --quiet; then
+            echo "Nada mudou hoje."
+          else
+            git commit -m "Base de CAs atualizada"
+            git push
+          fi
